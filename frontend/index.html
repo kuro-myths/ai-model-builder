@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Website Builder - Full Platform</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #8b5cf6;
+            --accent: #22c55e;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #06b6d4;
+            --dark-bg: #0f172a;
+            --darker-bg: #020617;
+            --card-bg: #1e293b;
+            --card-hover: #263548;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --border: #334155;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background-color: var(--darker-bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0; top: 0;
+            width: 72px; height: 100vh;
+            background: var(--dark-bg);
+            border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; align-items: center;
+            padding: 1rem 0; z-index: 1000;
+            transition: width 0.3s ease;
+        }
+        .sidebar:hover { width: 220px; }
+
+        .sidebar-logo {
+            width: 42px; height: 42px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; font-weight: bold;
+            margin-bottom: 2rem; flex-shrink: 0;
+        }
+
+        .sidebar-nav { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 0 12px; flex: 1; }
+
+        .sidebar-link {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px; border-radius: 10px;
+            color: var(--text-muted); text-decoration: none;
+            cursor: pointer; transition: all 0.2s;
+            white-space: nowrap; overflow: hidden;
+        }
+        .sidebar-link:hover, .sidebar-link.active { background: rgba(99,102,241,0.15); color: var(--primary); }
+        .sidebar-link.active { background: rgba(99,102,241,0.2); color: white; }
+        .sidebar-link i { min-width: 24px; text-align: center; font-size: 1.1rem; }
+        .sidebar-link span { opacity: 0; transition: opacity 0.2s; }
+        .sidebar:hover .sidebar-link span { opacity: 1; }
+
+        .main-content { margin-left: 72px; min-height: 100vh; }
+
+        .topbar {
+            background: var(--dark-bg); border-bottom: 1px solid var(--border);
+            padding: 0.75rem 1.5rem;
+            display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 999;
+            backdrop-filter: blur(10px);
+        }
+        .topbar-title { font-size: 1.25rem; font-weight: 600; }
+
+        .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+        .status-online { background: rgba(34,197,94,0.2); color: var(--accent); }
+        .status-offline { background: rgba(239,68,68,0.2); color: var(--danger); }
+
+        .page-container { padding: 1.5rem; max-width: 1400px; margin: 0 auto; }
+
+        .card {
+            background: var(--card-bg); border: 1px solid var(--border);
+            border-radius: 12px; transition: all 0.2s;
+        }
+        .card:hover { border-color: rgba(99,102,241,0.3); }
+        .card-header { background: transparent; border-bottom: 1px solid var(--border); padding: 1rem 1.25rem; }
+        .card-body { padding: 1.25rem; }
+
+        .stat-card { padding: 1.25rem; border-radius: 12px; background: var(--card-bg); border: 1px solid var(--border); }
+        .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+        .stat-value { font-size: 1.75rem; font-weight: 700; line-height: 1.2; }
+        .stat-label { font-size: 0.8rem; color: var(--text-muted); }
+
+        .form-control, .form-select { background: var(--darker-bg); border: 1px solid var(--border); color: var(--text); border-radius: 8px; }
+        .form-control:focus, .form-select:focus { background: var(--darker-bg); border-color: var(--primary); color: var(--text); box-shadow: 0 0 0 3px rgba(99,102,241,0.15); }
+
+        .btn-primary { background: linear-gradient(135deg, var(--primary), var(--secondary)); border: none; font-weight: 600; border-radius: 8px; }
+        .btn-primary:hover { background: linear-gradient(135deg, #5558e6, #7c4de8); transform: translateY(-1px); }
+        .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); border-radius: 8px; }
+        .btn-ghost:hover { background: var(--card-bg); color: var(--text); border-color: var(--primary); }
+
+        .code-area {
+            background: var(--darker-bg); border: 1px solid var(--border); border-radius: 8px;
+            padding: 1rem; font-family: 'Cascadia Code','Fira Code','Consolas',monospace;
+            font-size: 0.85rem; line-height: 1.6; white-space: pre-wrap;
+            overflow-x: auto; min-height: 200px; max-height: 500px; overflow-y: auto;
+        }
+
+        .workflow-card { cursor: pointer; transition: all 0.3s; position: relative; overflow: hidden; }
+        .workflow-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--primary),var(--secondary)); transform:scaleX(0); transition:transform 0.3s; }
+        .workflow-card:hover::before { transform: scaleX(1); }
+        .workflow-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(0,0,0,0.3); }
+
+        .workflow-steps { display: flex; flex-direction: column; gap: 0; }
+        .workflow-step { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem; border-left: 2px solid var(--border); margin-left: 11px; position: relative; }
+        .workflow-step::before { content:''; position:absolute; left:-7px; width:12px; height:12px; border-radius:50%; background:var(--border); border:2px solid var(--dark-bg); }
+        .workflow-step.completed::before { background: var(--accent); }
+        .workflow-step.running::before { background: var(--warning); animation: pulse 1.5s infinite; }
+        .workflow-step.failed::before { background: var(--danger); }
+
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+        .activity-item { display: flex; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid rgba(51,65,85,0.5); }
+        .activity-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.85rem; }
+
+        .template-card { cursor: pointer; transition: all 0.3s; }
+        .template-card:hover { transform: translateY(-4px); box-shadow: 0 8px 16px rgba(0,0,0,0.3); border-color: var(--primary); }
+
+        .page-section { display: none; }
+        .page-section.active { display: block; }
+
+        .spinner-sm { width:16px; height:16px; border:2px solid rgba(255,255,255,0.3); border-top-color:white; border-radius:50%; animation:spin 0.6s linear infinite; display:inline-block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .toast-container { position: fixed; top: 1rem; right: 1rem; z-index: 9999; }
+        .custom-toast { background:var(--card-bg); border:1px solid var(--border); border-radius:10px; padding:0.75rem 1rem; margin-bottom:0.5rem; display:flex; align-items:center; gap:0.75rem; animation:slideIn 0.3s ease; min-width:300px; }
+        @keyframes slideIn { from{transform:translateX(100%);opacity:0} to{transform:translateX(0);opacity:1} }
+
+        .preview-frame { width:100%; height:500px; border:1px solid var(--border); border-radius:8px; background:white; }
+
+        @media(max-width:768px) { .sidebar{width:0;overflow:hidden} .sidebar:hover{width:220px} .main-content{margin-left:0} }
+        ::-webkit-scrollbar{width:6px} ::-webkit-scrollbar-track{background:transparent} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-logo"><i class="fas fa-robot"></i></div>
+        <nav class="sidebar-nav">
+            <a class="sidebar-link active" onclick="showPage('dashboard')" data-page="dashboard">
+                <i class="fas fa-chart-line"></i><span>Dashboard</span>
+            </a>
+            <a class="sidebar-link" onclick="showPage('builder')" data-page="builder">
+                <i class="fas fa-magic"></i><span>AI Builder</span>
+            </a>
+            <a class="sidebar-link" onclick="showPage('workflows')" data-page="workflows">
+                <i class="fas fa-project-diagram"></i><span>Workflows</span>
+            </a>
+            <a class="sidebar-link" onclick="showPage('coderunner')" data-page="coderunner">
+                <i class="fas fa-terminal"></i><span>Code Runner</span>
+            </a>
+            <a class="sidebar-link" onclick="showPage('projects')" data-page="projects">
+                <i class="fas fa-folder-open"></i><span>Projects</span>
+            </a>
+            <a class="sidebar-link" onclick="showPage('preview')" data-page="preview">
+                <i class="fas fa-eye"></i><span>Live Preview</span>
+            </a>
+            <div style="flex:1"></div>
+            <a class="sidebar-link" onclick="showPage('settings')" data-page="settings">
+                <i class="fas fa-cog"></i><span>Settings</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main -->
+    <div class="main-content">
+        <div class="topbar">
+            <div class="topbar-title" id="pageTitle">Dashboard</div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="status-badge status-online" id="apiStatus"><i class="fas fa-bolt me-1"></i>API Online</span>
+                <button class="btn btn-sm btn-ghost" onclick="checkHealth()"><i class="fas fa-heartbeat"></i></button>
+                <button class="btn btn-sm btn-ghost" onclick="showPage('settings')"><i class="fas fa-cog"></i></button>
+            </div>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div class="page-section active" id="page-dashboard">
+            <div class="page-container">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="stat-icon" style="background:rgba(99,102,241,0.15);color:var(--primary)"><i class="fas fa-folder"></i></div>
+                                <div><div class="stat-value" id="statProjects">0</div><div class="stat-label">Projects</div></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="stat-icon" style="background:rgba(34,197,94,0.15);color:var(--accent)"><i class="fas fa-file-code"></i></div>
+                                <div><div class="stat-value" id="statFiles">0</div><div class="stat-label">Total Files</div></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="stat-icon" style="background:rgba(139,92,246,0.15);color:var(--secondary)"><i class="fas fa-play-circle"></i></div>
+                                <div><div class="stat-value" id="statWorkflows">0</div><div class="stat-label">Workflow Runs</div></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="stat-icon" style="background:rgba(6,182,212,0.15);color:var(--info)"><i class="fas fa-hdd"></i></div>
+                                <div><div class="stat-value" id="statDisk">0</div><div class="stat-label">Disk Usage</div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-lg-8">
+                        <div class="card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0"><i class="fas fa-clock me-2"></i>Recent Activity</h6>
+                                <button class="btn btn-sm btn-ghost" onclick="loadDashboard()"><i class="fas fa-sync-alt"></i></button>
+                            </div>
+                            <div class="card-body" id="activityList">
+                                <p class="text-muted text-center py-4">Loading activity...</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="card">
+                            <div class="card-header"><h6 class="mb-0"><i class="fas fa-server me-2"></i>System Info</h6></div>
+                            <div class="card-body" id="systemInfo"><div class="text-center text-muted py-4">Loading...</div></div>
+                        </div>
+                        <div class="card mt-3">
+                            <div class="card-header"><h6 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h6></div>
+                            <div class="card-body d-grid gap-2">
+                                <button class="btn btn-primary btn-sm" onclick="showPage('builder')"><i class="fas fa-magic me-1"></i>AI Generate Code</button>
+                                <button class="btn btn-ghost btn-sm" onclick="showPage('workflows')"><i class="fas fa-project-diagram me-1"></i>Start Workflow</button>
+                                <button class="btn btn-ghost btn-sm" onclick="showPage('projects');setTimeout(createProject,300)"><i class="fas fa-plus me-1"></i>New Project</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI BUILDER -->
+        <div class="page-section" id="page-builder">
+            <div class="page-container">
+                <div class="row g-3">
+                    <div class="col-lg-7">
+                        <div class="card">
+                            <div class="card-header"><h6 class="mb-0"><i class="fas fa-robot me-2"></i>AI Code Generator</h6></div>
+                            <div class="card-body">
+                                <form id="aiForm" onsubmit="return generateCode(event)">
+                                    <div class="mb-3">
+                                        <label class="form-label">What do you want to build?</label>
+                                        <textarea class="form-control" id="aiDescription" rows="4" placeholder="e.g., Create a responsive landing page with hero section, features grid, pricing cards, testimonials, and contact form. Use modern CSS with animations."></textarea>
+                                    </div>
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-md-4">
+                                            <label class="form-label">Language</label>
+                                            <select class="form-select" id="aiLanguage">
+                                                <option value="html">HTML/CSS</option>
+                                                <option value="javascript">JavaScript</option>
+                                                <option value="react">React</option>
+                                                <option value="vue">Vue.js</option>
+                                                <option value="php">PHP</option>
+                                                <option value="laravel">Laravel</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label">Template</label>
+                                            <select class="form-select" id="aiTemplate">
+                                                <option value="">None</option>
+                                                <option value="portfolio">Portfolio</option>
+                                                <option value="blog">Blog</option>
+                                                <option value="ecommerce">E-Commerce</option>
+                                                <option value="dashboard">Dashboard</option>
+                                                <option value="landing">Landing Page</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4 d-flex align-items-end">
+                                            <button type="submit" class="btn btn-primary w-100" id="generateBtn">
+                                                <i class="fas fa-magic me-1"></i>Generate
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="card mt-3">
+                            <div class="card-header"><h6 class="mb-0"><i class="fas fa-th-large me-2"></i>Quick Start Templates</h6></div>
+                            <div class="card-body">
+                                <div class="row g-2">
+                                    <div class="col-4"><div class="card template-card" onclick="selectTemplate('portfolio')"><div class="card-body text-center p-3"><i class="fas fa-user-circle fa-2x mb-2" style="color:var(--primary)"></i><div class="small fw-bold">Portfolio</div></div></div></div>
+                                    <div class="col-4"><div class="card template-card" onclick="selectTemplate('blog')"><div class="card-body text-center p-3"><i class="fas fa-blog fa-2x mb-2" style="color:var(--secondary)"></i><div class="small fw-bold">Blog</div></div></div></div>
+                                    <div class="col-4"><div class="card template-card" onclick="selectTemplate('ecommerce')"><div class="card-body text-center p-3"><i class="fas fa-shopping-cart fa-2x mb-2" style="color:var(--accent)"></i><div class="small fw-bold">E-Commerce</div></div></div></div>
+                                    <div class="col-4"><div class="card template-card" onclick="selectTemplate('dashboard')"><div class="card-body text-center p-3"><i class="fas fa-tachometer-alt fa-2x mb-2" style="color:var(--info)"></i><div class="small fw-bold">Dashboard</div></div></div></div>
+                                    <div class="col-4"><div class="card template-card" onclick="selectTemplate('landing')"><div class="card-body text-center p-3"><i class="fas fa-rocket fa-2x mb-2" style="color:var(--warning)"></i><div class="small fw-bold">Landing</div></div></div></div>
+                                    <div class="col-4"><div class="card template-card" onclick="showPage('workflows')"><div class="card-body text-center p-3"><i class="fas fa-project-diagram fa-2x mb-2" style="color:var(--danger)"></i><div class="small fw-bold">Workflow</div></div></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="card sticky-top" style="top:4.5rem">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">Generated Code</h6>
+                                <div>
+                                    <button class="btn btn-sm btn-ghost" onclick="copyGeneratedCode()" title="Copy"><i class="fas fa-copy"></i></button>
+                                    <button class="btn btn-sm btn-ghost" onclick="previewGeneratedCode()" title="Preview"><i class="fas fa-eye"></i></button>
+                                    <button class="btn btn-sm btn-ghost" onclick="downloadGeneratedCode()" title="Download"><i class="fas fa-download"></i></button>
+                                </div>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="code-area" id="generatedCode" style="border:none;border-radius:0;height:500px;">// Generated code will appear here...
+// Select a template or describe what you need.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- WORKFLOWS -->
+        <div class="page-section" id="page-workflows">
+            <div class="page-container">
+                <h6 class="text-muted mb-3"><i class="fas fa-project-diagram me-2"></i>Workflow Templates</h6>
+                <div class="row g-3 mb-4" id="workflowTemplates"></div>
+                <div class="row g-3">
+                    <div class="col-lg-7">
+                        <div class="card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0"><i class="fas fa-history me-2"></i>Recent Workflow Runs</h6>
+                                <button class="btn btn-sm btn-ghost" onclick="loadWorkflowRuns()"><i class="fas fa-sync-alt"></i></button>
+                            </div>
+                            <div class="card-body" id="workflowRunsList">
+                                <p class="text-muted text-center py-3">No workflow runs yet. Select a template above!</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="card sticky-top" style="top:4.5rem">
+                            <div class="card-header">
+                                <h6 class="mb-0" id="workflowRunnerTitle"><i class="fas fa-play-circle me-2"></i>Workflow Runner</h6>
+                            </div>
+                            <div class="card-body" id="workflowRunner">
+                                <p class="text-muted text-center py-3">Select a workflow to see details and run it.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CODE RUNNER -->
+        <div class="page-section" id="page-coderunner">
+            <div class="page-container">
+                <div class="row g-3">
+                    <div class="col-lg-7">
+                        <div class="card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0"><i class="fas fa-terminal me-2"></i>Code Execution</h6>
+                                <div class="btn-group btn-group-sm">
+                                    <button class="btn btn-ghost active" onclick="selectLang(this,'javascript')"><i class="fab fa-js me-1"></i>JS</button>
+                                    <button class="btn btn-ghost" onclick="selectLang(this,'php')"><i class="fab fa-php me-1"></i>PHP</button>
+                                    <button class="btn btn-ghost" onclick="selectLang(this,'laravel')"><i class="fab fa-laravel me-1"></i>Laravel</button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <textarea class="form-control font-monospace mb-3" id="codeInput" rows="14" placeholder="// Enter your code here...&#10;console.log('Hello World');"></textarea>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-primary" onclick="runCode()"><i class="fas fa-play me-1"></i>Run Code</button>
+                                    <button class="btn btn-ghost" onclick="validateCurrentCode()"><i class="fas fa-check-circle me-1"></i>Validate</button>
+                                    <button class="btn btn-ghost" onclick="clearCode()"><i class="fas fa-eraser me-1"></i>Clear</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="card sticky-top" style="top:4.5rem">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">Output</h6>
+                                <button class="btn btn-sm btn-ghost" onclick="document.getElementById('codeOutput').textContent=''"><i class="fas fa-trash-alt"></i></button>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="code-area" id="codeOutput" style="border:none;border-radius:0;height:400px;">// Output will appear here...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PROJECTS -->
+        <div class="page-section" id="page-projects">
+            <div class="page-container">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="mb-0"><i class="fas fa-folder-open me-2"></i>My Projects</h6>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-ghost" onclick="loadProjects()"><i class="fas fa-sync-alt me-1"></i>Refresh</button>
+                        <button class="btn btn-sm btn-primary" onclick="createProject()"><i class="fas fa-plus me-1"></i>New Project</button>
+                    </div>
+                </div>
+                <div class="row g-3" id="projectsGrid">
+                    <div class="col-12 text-center text-muted py-5">
+                        <i class="fas fa-folder-open fa-3x mb-3 opacity-25"></i>
+                        <p>No projects yet. Create your first project!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LIVE PREVIEW -->
+        <div class="page-section" id="page-preview">
+            <div class="page-container">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0"><i class="fas fa-eye me-2"></i>Live Preview</h6>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm btn-ghost" onclick="setPreviewSize('100%')" title="Desktop"><i class="fas fa-desktop"></i></button>
+                            <button class="btn btn-sm btn-ghost" onclick="setPreviewSize('768px')" title="Tablet"><i class="fas fa-tablet-alt"></i></button>
+                            <button class="btn btn-sm btn-ghost" onclick="setPreviewSize('375px')" title="Mobile"><i class="fas fa-mobile-alt"></i></button>
+                            <button class="btn btn-sm btn-primary" onclick="refreshPreview()"><i class="fas fa-sync-alt me-1"></i>Refresh</button>
+                        </div>
+                    </div>
+                    <div class="card-body d-flex justify-content-center">
+                        <iframe id="previewFrame" class="preview-frame" srcdoc="<html><body style='display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-family:sans-serif;color:#666'><div style='text-align:center'><h2>Live Preview</h2><p>Generate code or paste HTML to see it here</p></div></body></html>"></iframe>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div class="page-section" id="page-settings">
+            <div class="page-container">
+                <div class="row g-3">
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header"><h6 class="mb-0"><i class="fas fa-cog me-2"></i>AI Provider Settings</h6></div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label">AI Provider</label>
+                                    <select class="form-select" id="settingsProvider">
+                                        <option value="ollama">Ollama (Local - Free)</option>
+                                        <option value="llamafile">Llamafile (Local - Free)</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">API Endpoint</label>
+                                    <input type="text" class="form-control" id="settingsEndpoint" value="http://localhost:11434">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Model Name</label>
+                                    <input type="text" class="form-control" id="settingsModel" value="codellama">
+                                </div>
+                                <button class="btn btn-primary" onclick="saveSettings()"><i class="fas fa-save me-1"></i>Save Settings</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header"><h6 class="mb-0"><i class="fas fa-key me-2"></i>API Key Management</h6></div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Your API Key</label>
+                                    <div class="input-group">
+                                        <input type="text" class="form-control font-monospace" id="settingsApiKey" readonly placeholder="Generate an API key">
+                                        <button class="btn btn-ghost" onclick="generateApiKey()">Generate</button>
+                                    </div>
+                                    <small class="text-muted">Free tier: 100 requests/day</small>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Credits Remaining</label>
+                                    <div class="progress" style="height:8px;background:var(--border)">
+                                        <div class="progress-bar" id="creditsBar" style="width:100%;background:var(--accent)"></div>
+                                    </div>
+                                    <small class="text-muted" id="creditsText">100 / 100 requests</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card mt-3">
+                            <div class="card-header"><h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>About</h6></div>
+                            <div class="card-body">
+                                <p class="mb-1"><strong>AI Website Builder</strong> v2.0.0</p>
+                                <p class="text-muted small mb-0">Full-stack AI platform with workflow automation, code execution, version control, and live preview.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toasts -->
+    <div class="toast-container" id="toasts"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    // === STATE ===
+    let currentPage = 'dashboard';
+    let currentLanguage = 'javascript';
+    let generatedCodeText = '';
+    let selectedWorkflow = null;
+    const API_BASE = '/api';
+
+    // === NAV ===
+    function showPage(page) {
+        document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+        const el = document.getElementById('page-' + page);
+        const link = document.querySelector(`[data-page="${page}"]`);
+        if (el) el.classList.add('active');
+        if (link) link.classList.add('active');
+        const titles = { dashboard:'Dashboard', builder:'AI Builder', workflows:'Workflows', coderunner:'Code Runner', projects:'Projects', preview:'Live Preview', settings:'Settings' };
+        document.getElementById('pageTitle').textContent = titles[page] || page;
+        currentPage = page;
+        if (page === 'dashboard') loadDashboard();
+        if (page === 'workflows') loadWorkflows();
+        if (page === 'projects') loadProjects();
+    }
+
+    // === TOAST ===
+    function showToast(msg, type='info') {
+        const c = { info:'var(--info)', success:'var(--accent)', error:'var(--danger)', warning:'var(--warning)' };
+        const ic = { info:'fa-info-circle', success:'fa-check-circle', error:'fa-exclamation-circle', warning:'fa-exclamation-triangle' };
+        const t = document.createElement('div');
+        t.className = 'custom-toast';
+        t.innerHTML = `<i class="fas ${ic[type]}" style="color:${c[type]}"></i><span>${msg}</span>`;
+        document.getElementById('toasts').appendChild(t);
+        setTimeout(() => t.remove(), 4000);
+    }
+
+    // === API ===
+    async function api(method, path, body=null) {
+        try {
+            const opts = { method, headers: { 'Content-Type':'application/json', 'Accept':'application/json' } };
+            if (body) opts.body = JSON.stringify(body);
+            const res = await fetch(API_BASE + path, opts);
+            return await res.json();
+        } catch(e) { return { success: false, error: e.message }; }
+    }
+
+    // === HEALTH ===
+    async function checkHealth() {
+        const res = await api('GET', '/health');
+        const badge = document.getElementById('apiStatus');
+        if (res.status === 'healthy') {
+            badge.className = 'status-badge status-online';
+            badge.innerHTML = '<i class="fas fa-bolt me-1"></i>API Online';
+        } else {
+            badge.className = 'status-badge status-offline';
+            badge.innerHTML = '<i class="fas fa-times me-1"></i>Offline';
+            showToast('API not responding. Start backend with: cd backend && php artisan serve', 'error');
+        }
+    }
+
+    // === DASHBOARD ===
+    async function loadDashboard() {
+        const stats = await api('GET', '/dashboard/stats');
+        if (stats.success) {
+            document.getElementById('statProjects').textContent = stats.stats.projects;
+            document.getElementById('statFiles').textContent = stats.stats.total_files;
+            document.getElementById('statWorkflows').textContent = stats.stats.workflow_runs;
+            document.getElementById('statDisk').textContent = stats.stats.disk_usage;
+        }
+
+        const activity = await api('GET', '/dashboard/activity');
+        const list = document.getElementById('activityList');
+        if (activity.success && activity.activities?.length > 0) {
+            list.innerHTML = activity.activities.map(a => `
+                <div class="activity-item">
+                    <div class="activity-icon" style="background:${a.color}20;color:${a.color}"><i class="fas ${a.icon}"></i></div>
+                    <div><div class="small">${a.message}</div><div class="small text-muted">${timeAgo(a.timestamp)}</div></div>
+                </div>`).join('');
+        } else {
+            list.innerHTML = '<p class="text-muted text-center py-4">No activity yet. Start building!</p>';
+        }
+
+        const sys = await api('GET', '/dashboard/system');
+        if (sys.success) {
+            const s = sys.system;
+            document.getElementById('systemInfo').innerHTML = `
+                <div class="d-flex justify-content-between small mb-2"><span class="text-muted">PHP</span><span>${s.php_version}</span></div>
+                <div class="d-flex justify-content-between small mb-2"><span class="text-muted">Laravel</span><span>${s.laravel_version}</span></div>
+                <div class="d-flex justify-content-between small mb-2"><span class="text-muted">OS</span><span>${s.os}</span></div>
+                <div class="d-flex justify-content-between small mb-2"><span class="text-muted">Node.js</span><span>${s.node_available ? '&#10003;' : '&#10007;'}</span></div>
+                <div class="d-flex justify-content-between small mb-2"><span class="text-muted">Git</span><span>${s.git_available ? '&#10003;' : '&#10007;'}</span></div>
+                <div class="d-flex justify-content-between small"><span class="text-muted">Memory</span><span>${s.memory_limit}</span></div>`;
+        }
+    }
+
+    function timeAgo(ts) {
+        const d = (Date.now() - new Date(ts)) / 1000;
+        if (d < 60) return 'Just now';
+        if (d < 3600) return Math.floor(d/60) + 'm ago';
+        if (d < 86400) return Math.floor(d/3600) + 'h ago';
+        return Math.floor(d/86400) + 'd ago';
+    }
+
+    // === AI BUILDER ===
+    async function generateCode(e) {
+        e.preventDefault();
+        const desc = document.getElementById('aiDescription').value;
+        if (!desc) { showToast('Describe what you want to build', 'warning'); return false; }
+
+        const btn = document.getElementById('generateBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-sm me-1"></span>Generating...';
+
+        const res = await api('POST', '/builder/generate', {
+            description: desc,
+            language: document.getElementById('aiLanguage').value,
+            template: document.getElementById('aiTemplate').value,
+        });
+
+        if (res.success && res.data?.success) {
+            generatedCodeText = res.data.code;
+            document.getElementById('generatedCode').textContent = generatedCodeText;
+            showToast('Code generated!', 'success');
+        } else {
+            document.getElementById('generatedCode').textContent = 'Error: ' + (res.data?.error || res.error || 'Failed');
+            showToast('Generation failed', 'error');
+        }
+
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-magic me-1"></i>Generate';
+        return false;
+    }
+
+    function selectTemplate(t) {
+        const d = {
+            portfolio: 'Create a personal portfolio with hero, about, skills, projects gallery, and contact. Modern design with animations.',
+            blog: 'Create a blog with home feed, featured posts, categories, single post view, comments, and newsletter signup.',
+            ecommerce: 'Create an e-commerce store with product grid, detail page, shopping cart, checkout, and user auth.',
+            dashboard: 'Create an admin dashboard with sidebar nav, charts, data tables, user management, and notifications.',
+            landing: 'Create a landing page with animated hero, features, pricing cards, testimonials, FAQ, and social footer.',
+        };
+        document.getElementById('aiDescription').value = d[t] || '';
+        document.getElementById('aiTemplate').value = t;
+        showPage('builder');
+    }
+
+    function copyGeneratedCode() {
+        if (!generatedCodeText) { showToast('No code to copy', 'warning'); return; }
+        navigator.clipboard.writeText(generatedCodeText);
+        showToast('Copied!', 'success');
+    }
+
+    function previewGeneratedCode() {
+        if (!generatedCodeText) { showToast('No code to preview', 'warning'); return; }
+        showPage('preview');
+        const frame = document.getElementById('previewFrame');
+        if (generatedCodeText.includes('<html') || generatedCodeText.includes('<!DOCTYPE')) {
+            frame.srcdoc = generatedCodeText;
+        } else {
+            frame.srcdoc = `<html><head><style>body{font-family:monospace;padding:20px;background:#1e1e1e;color:#d4d4d4;}</style></head><body><pre>${escapeHtml(generatedCodeText)}</pre></body></html>`;
+        }
+    }
+
+    function downloadGeneratedCode() {
+        if (!generatedCodeText) { showToast('No code', 'warning'); return; }
+        const lang = document.getElementById('aiLanguage').value;
+        const ext = { javascript:'js', php:'php', html:'html', css:'css', react:'jsx', vue:'vue', laravel:'php' }[lang] || 'txt';
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([generatedCodeText], {type:'text/plain'}));
+        a.download = 'generated.' + ext;
+        a.click();
+        showToast('Downloaded!', 'success');
+    }
+
+    // === WORKFLOWS ===
+    async function loadWorkflows() {
+        const res = await api('GET', '/workflows/templates');
+        const c = document.getElementById('workflowTemplates');
+        if (res.success) {
+            window._wfTemplates = res.templates;
+            c.innerHTML = res.templates.map(t => `
+                <div class="col-md-4">
+                    <div class="card workflow-card" onclick="selectWf('${t.id}')">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center gap-3 mb-2">
+                                <div class="stat-icon" style="background:${t.color}20;color:${t.color}"><i class="fas ${t.icon}"></i></div>
+                                <div><div class="fw-bold">${t.name}</div><div class="small text-muted">${t.steps.length} steps</div></div>
+                            </div>
+                            <p class="small text-muted mb-0">${t.description}</p>
+                        </div>
+                    </div>
+                </div>`).join('');
+        }
+        loadWorkflowRuns();
+    }
+
+    async function loadWorkflowRuns() {
+        const res = await api('GET', '/workflows/runs');
+        const list = document.getElementById('workflowRunsList');
+        if (res.success && res.runs?.length > 0) {
+            const sc = { completed:'var(--accent)', failed:'var(--danger)', running:'var(--warning)' };
+            const si = { completed:'fa-check-circle', failed:'fa-times-circle', running:'fa-spinner fa-spin' };
+            list.innerHTML = res.runs.map(r => `
+                <div class="activity-item">
+                    <div class="activity-icon" style="background:${sc[r.status]||'var(--border)'}20;color:${sc[r.status]||'var(--text-muted)'}"><i class="fas ${si[r.status]||'fa-question'}"></i></div>
+                    <div class="flex-grow-1"><div class="fw-bold small">${r.workflow_name}</div><div class="small text-muted">${r.steps_total} steps &middot; ${timeAgo(r.started_at)}</div></div>
+                    <span class="small fw-bold" style="color:${sc[r.status]}">${r.status}</span>
+                </div>`).join('');
+        } else {
+            list.innerHTML = '<p class="text-muted text-center py-3">No workflow runs yet.</p>';
+        }
+    }
+
+    function selectWf(id) {
+        const t = (window._wfTemplates || []).find(w => w.id === id);
+        if (!t) return;
+        selectedWorkflow = t;
+        document.getElementById('workflowRunnerTitle').innerHTML = `<i class="fas ${t.icon} me-2"></i>${t.name}`;
+        document.getElementById('workflowRunner').innerHTML = `
+            <p class="small text-muted mb-3">${t.description}</p>
+            <div class="mb-3"><label class="form-label small">Project Name</label><input type="text" class="form-control form-control-sm" id="wfName" value="My Project"></div>
+            <div class="mb-3"><label class="form-label small">Framework</label><select class="form-select form-select-sm" id="wfFramework"><option value="html">HTML/CSS</option><option value="react">React</option><option value="vue">Vue.js</option><option value="laravel">Laravel</option></select></div>
+            <h6 class="small mb-2">Steps:</h6>
+            <div class="workflow-steps mb-3" id="wfSteps">
+                ${t.steps.map((s,i) => `<div class="workflow-step" id="wfStep${i}"><span class="small">${i+1}. ${s.label}</span></div>`).join('')}
+            </div>
+            <button class="btn btn-primary btn-sm w-100" onclick="execWf('${t.id}')" id="wfRunBtn"><i class="fas fa-play me-1"></i>Run Workflow</button>`;
+    }
+
+    async function execWf(id) {
+        const btn = document.getElementById('wfRunBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-sm me-1"></span>Running...';
+        showToast('Workflow started...', 'info');
+
+        const res = await api('POST', '/workflows/execute', {
+            workflow_id: id,
+            params: { name: document.getElementById('wfName')?.value || 'Project', framework: document.getElementById('wfFramework')?.value || 'html' }
+        });
+
+        if (res.success && res.data) {
+            (res.data.results || []).forEach((s,i) => {
+                const el = document.getElementById('wfStep'+i);
+                if (el) el.classList.add(s.status === 'completed' ? 'completed' : 'failed');
+            });
+            showToast(`Workflow "${res.data.workflow}" completed!`, 'success');
+            loadWorkflowRuns();
+        } else {
+            showToast('Workflow failed: ' + (res.data?.error || res.error), 'error');
+        }
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-play me-1"></i>Run Workflow';
+    }
+
+    // === CODE RUNNER ===
+    function selectLang(btn, lang) {
+        currentLanguage = lang;
+        document.querySelectorAll('#page-coderunner .btn-group .btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const ph = { javascript:'// JavaScript\nconsole.log("Hello World");', php:'// PHP (no <?php needed)\necho "Hello World";', laravel:'route:list' };
+        document.getElementById('codeInput').placeholder = ph[lang] || '';
+    }
+
+    async function runCode() {
+        const code = document.getElementById('codeInput').value;
+        if (!code.trim()) { showToast('Enter code first', 'warning'); return; }
+        const out = document.getElementById('codeOutput');
+        out.textContent = 'Running...';
+        const ep = currentLanguage === 'laravel' ? '/execute/laravel' : '/execute/' + currentLanguage;
+        const key = currentLanguage === 'laravel' ? 'command' : 'code';
+        const res = await api('POST', ep, { [key]: code });
+        if (res.success && res.data?.success) {
+            out.textContent = res.data.output || 'Executed successfully (no output)';
+            if (res.data.note) out.textContent += '\n\n' + res.data.note;
+        } else {
+            out.textContent = 'Error: ' + (res.data?.error || res.error || 'Failed');
+        }
+    }
+
+    async function validateCurrentCode() {
+        const code = document.getElementById('codeInput').value;
+        if (!code.trim()) { showToast('Enter code first', 'warning'); return; }
+        const lang = currentLanguage === 'laravel' ? 'php' : currentLanguage;
+        const res = await api('POST', '/execute/validate', { code, language: lang });
+        if (res.valid) showToast('Code is valid!', 'success');
+        else { showToast('Syntax errors found', 'error'); document.getElementById('codeOutput').textContent = 'Errors:\n' + (res.errors||[]).join('\n'); }
+    }
+
+    function clearCode() { document.getElementById('codeInput').value = ''; document.getElementById('codeOutput').textContent = ''; }
+
+    // === PROJECTS ===
+    async function loadProjects() {
+        const res = await api('GET', '/projects');
+        const grid = document.getElementById('projectsGrid');
+        if (res.success && res.projects?.length > 0) {
+            grid.innerHTML = res.projects.map(p => `
+                <div class="col-md-4">
+                    <div class="card" style="cursor:pointer" onclick="viewProject('${p.id}')">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div class="fw-bold">${p.name}</div>
+                                <button class="btn btn-sm btn-ghost text-danger" onclick="event.stopPropagation();deleteProject('${p.id}')"><i class="fas fa-trash"></i></button>
+                            </div>
+                            <div class="d-flex gap-3 small text-muted">
+                                <span><i class="fas fa-file me-1"></i>${p.files_count} files</span>
+                                <span><i class="fas fa-clock me-1"></i>${timeAgo(p.created_at)}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>`).join('');
+        } else {
+            grid.innerHTML = '<div class="col-12 text-center text-muted py-5"><i class="fas fa-folder-open fa-3x mb-3 opacity-25"></i><p>No projects yet. Create your first!</p></div>';
+        }
+    }
+
+    async function createProject() {
+        const name = prompt('Project name:');
+        if (!name) return;
+        const fw = prompt('Framework (html, react, vue, laravel):', 'html');
+        if (!fw) return;
+        const res = await api('POST', '/projects', { name, framework: fw });
+        if (res.success) { showToast('Project created!', 'success'); loadProjects(); }
+        else showToast('Failed: ' + (res.error || 'Error'), 'error');
+    }
+
+    async function deleteProject(id) {
+        if (!confirm('Delete this project?')) return;
+        await api('DELETE', '/projects/' + id);
+        showToast('Deleted', 'success');
+        loadProjects();
+    }
+
+    function viewProject(id) { showToast('Project: ' + id, 'info'); }
+
+    // === PREVIEW ===
+    function setPreviewSize(w) { document.getElementById('previewFrame').style.width = w; }
+    function refreshPreview() { if (generatedCodeText) previewGeneratedCode(); }
+
+    // === SETTINGS ===
+    function loadSettings() {
+        const s = localStorage.getItem('aiBuilderSettings');
+        if (s) { const o = JSON.parse(s); document.getElementById('settingsProvider').value = o.provider||'ollama'; document.getElementById('settingsEndpoint').value = o.endpoint||'http://localhost:11434'; document.getElementById('settingsModel').value = o.model||'codellama'; }
+        const k = localStorage.getItem('aiBuilderApiKey');
+        if (k) document.getElementById('settingsApiKey').value = k;
+    }
+
+    function saveSettings() {
+        localStorage.setItem('aiBuilderSettings', JSON.stringify({
+            provider: document.getElementById('settingsProvider').value,
+            endpoint: document.getElementById('settingsEndpoint').value,
+            model: document.getElementById('settingsModel').value,
+        }));
+        showToast('Settings saved!', 'success');
+    }
+
+    async function generateApiKey() {
+        const res = await api('POST', '/free/register', { email: 'user@localhost', name: 'User' });
+        if (res.success && res.api_key) {
+            document.getElementById('settingsApiKey').value = res.api_key;
+            localStorage.setItem('aiBuilderApiKey', res.api_key);
+            showToast('API key generated!', 'success');
+        }
+    }
+
+    function escapeHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    // === INIT ===
+    document.addEventListener('DOMContentLoaded', () => { loadSettings(); loadDashboard(); checkHealth(); });
+    </script>
+</body>
+</html>
